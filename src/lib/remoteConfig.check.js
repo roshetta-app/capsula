@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  validateConfig, readSavedConfig, chooseServer, refreshRemoteConfig,
+  validateConfig, readSavedConfig, chooseServer, refreshRemoteConfig, addressBookOn,
   CONFIG_STORAGE_KEY,
 } from './remoteConfig.js'
 
@@ -70,4 +70,32 @@ test('a file that names the built-in pair removes the override', async () => {
   const back = await refreshRemoteConfig({ fetchFn: ok({ v: 1, url: 'https://abc.supabase.co/', anon: KEY }), storage: s, builtIn: BUILT })
   assert.equal(back.changed, true)
   assert.equal(chooseServer(BUILT, s).source, 'built-in')
+})
+
+// LR2.2 / D3 (2026-11-28): a preview build is made with VITE_ADDRESS_BOOK=off so it can never be
+// moved to the live server by the live config.json.
+test('addressBookOn: only the word off turns the address book off', () => {
+  assert.equal(addressBookOn('off'), false)
+  assert.equal(addressBookOn(' OFF '), false)
+  assert.equal(addressBookOn(undefined), true)
+  assert.equal(addressBookOn(''), true)
+  assert.equal(addressBookOn('on'), true)
+  assert.equal(addressBookOn('false'), true)
+})
+
+test('with the address book off, a saved pair is ignored and the built-in pair is used', async () => {
+  const s = memory()
+  await refreshRemoteConfig({ fetchFn: ok({ v: 1, url: 'https://live.example.com', anon: KEY }), storage: s, builtIn: BUILT })
+  assert.equal(chooseServer(BUILT, s).url, 'https://live.example.com')
+  const off = chooseServer(BUILT, s, false)
+  assert.equal(off.source, 'built-in')
+  assert.equal(off.url, BUILT.url)
+  assert.equal(off.anon, BUILT.anon)
+})
+
+test('with the address book on (the default), nothing changes for the live build', async () => {
+  const s = memory()
+  await refreshRemoteConfig({ fetchFn: ok({ v: 1, url: 'https://live.example.com', anon: KEY }), storage: s, builtIn: BUILT })
+  assert.equal(chooseServer(BUILT, s, true).url, 'https://live.example.com')
+  assert.equal(chooseServer(BUILT, s).url, 'https://live.example.com')
 })

@@ -50,8 +50,21 @@ export function readSavedConfig(storage) {
   try { return validateConfig(JSON.parse(text)) } catch { return null }
 }
 
-/** What the app starts with: the saved pair if there is one, else the built-in one. */
-export function chooseServer(builtIn, storage) {
+/**
+ * Is the address book in use for this build? Only the word "off" (any case, spaces ignored) turns it
+ * off. A preview build is made with VITE_ADDRESS_BOOK=off so the live config.json can never move it
+ * to the live server (LR2.2, 2026-11-28). Every other value, and nothing at all, keeps it on.
+ */
+export function addressBookOn(flag) {
+  return String(flag ?? '').trim().toLowerCase() !== 'off'
+}
+
+/**
+ * What the app starts with: the saved pair if there is one, else the built-in one. With the address
+ * book off (third argument false) the saved pair is ignored and the built-in pair is always used.
+ */
+export function chooseServer(builtIn, storage, useAddressBook = true) {
+  if (!useAddressBook) return { url: builtIn.url, anon: builtIn.anon, source: 'built-in' }
   const saved = readSavedConfig(storage)
   if (saved) return { url: saved.url, anon: saved.anon, source: 'saved' }
   return { url: builtIn.url, anon: builtIn.anon, source: 'built-in' }

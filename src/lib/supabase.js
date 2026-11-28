@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { Capacitor } from '@capacitor/core'
 import { Preferences } from '@capacitor/preferences'
-import { chooseServer, refreshRemoteConfig } from './remoteConfig'
+import { chooseServer, refreshRemoteConfig, addressBookOn } from './remoteConfig'
 
 const BUILT_IN_URL  = import.meta.env.VITE_SUPABASE_URL
 const BUILT_IN_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -14,7 +14,9 @@ if (!BUILT_IN_URL || !BUILT_IN_ANON) {
 // phone from an earlier read of config.json on the static host, or the built-in pair. Chosen
 // right here from what is already on the phone, so the app never waits for the network.
 const browserStorage = (() => { try { return window.localStorage } catch { return null } })()
-const SERVER = chooseServer({ url: BUILT_IN_URL, anon: BUILT_IN_ANON }, browserStorage)
+// LR2.2 (2026-11-28): a preview build sets VITE_ADDRESS_BOOK=off, so it never follows the live file.
+const ADDRESS_BOOK_ON = addressBookOn(import.meta.env.VITE_ADDRESS_BOOK)
+const SERVER = chooseServer({ url: BUILT_IN_URL, anon: BUILT_IN_ANON }, browserStorage, ADDRESS_BOOK_ON)
 const SUPABASE_URL  = SERVER.url
 const SUPABASE_ANON = SERVER.anon
 
@@ -64,7 +66,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, {
 
 // After the app is up, read the address book in the background. A changed pair is only saved for
 // the NEXT start.
-if (typeof window !== 'undefined' && browserStorage) {
+if (ADDRESS_BOOK_ON && typeof window !== 'undefined' && browserStorage) {
   setTimeout(() => {
     refreshRemoteConfig({
       fetchFn: (u, o) => fetch(u, o),
