@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HOME_TAGLINES, nextTaglineIndex, TAGLINE_VISIBLE_MS, TAGLINE_FADE_MS } from './homeTaglines.js';
 
-test('the three old Topics lines, in their old order', () => {
-  assert.deepEqual([...HOME_TAGLINES], ['Treat With Confidence', 'Medicine At Your Fingertips', 'The Clinic In Your Pocket']);
+test('the three old Topics lines, Medicine first (LR2.2 gate test, 2026-11-29)', () => {
+  assert.deepEqual([...HOME_TAGLINES], ['Medicine At Your Fingertips', 'Treat With Confidence', 'The Clinic In Your Pocket']);
 });
 
 test('the next line wraps round to the first', () => {

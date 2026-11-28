@@ -1,10 +1,11 @@
 // The rotating line under the welcome heading on Home. 2026-11-16 (Phase J, step 11.1): the three
 // lines the Topics screen used to rotate (taken from the app's own history), brought back on Home.
 // Plain rules only; the screen part is components/home/HomeTagline.jsx.
+// 2026-11-29 (LR2.2 gate test): the first two lines swapped places.
 
 export const HOME_TAGLINES = Object.freeze([
-  'Treat With Confidence',
   'Medicine At Your Fingertips',
+  'Treat With Confidence',
   'The Clinic In Your Pocket',
 ])
 
