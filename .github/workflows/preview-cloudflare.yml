@@ -1,0 +1,87 @@
+name: Preview Capsula on a test address (Cloudflare Pages)
+# LR2.2 (2026-11-28). Gives a change its own TEST address before it goes live. Runs only for a branch
+# whose name starts with "preview-" (for example preview-sign-in), or by hand ("Run workflow", choose the
+# branch). It never runs for main, so it cannot change the live site. The test address is
+# https://<branch>.capsula-app.pages.dev
+# Safety, in order: (1) the branch name must be a plain preview- name; (2) every automatic check must be
+# green; (3) the site is built for the SPARE database (secrets PREVIEW_SUPABASE_URL and
+# PREVIEW_SUPABASE_ANON_KEY) with the address book switched off, so it can never follow the live
+# config.json to the live database; (4) the BUILT site is read and stopped if it names the live server;
+# (5) after the upload the test address is read back and checked like the live site.
+# Same two Cloudflare secrets and the same Firebase web settings (public by design) as the live deploy.
+on:
+  push:
+    branches: ['preview-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_PROJECT: capsula-app
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Name the test address (stops if the branch name is not a plain preview- name)
+        run: |
+          HOST=$(node scripts/preview-guard.mjs host "$BRANCH")
+          echo "PREVIEW_HOST=$HOST" >> "$GITHUB_ENV"
+          echo "Test address: $HOST"
+      - name: Install dependencies
+        run: npm ci
+      - name: All checks (red means stop)
+        run: npm run check:all
+      - name: Inject build SHA into service worker
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-8)
+          sed -i "s/__BUILD_SHA__/${SHORT_SHA}/g" public/sw.js
+      - name: Build for the test address (spare database, address book off)
+        run: npm run build
+        env:
+          SITE_BASE: /
+          VITE_PUBLIC_SITE: ${{ env.PREVIEW_HOST }}
+          VITE_ADDRESS_BOOK: 'off'
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
+          VITE_FCM_VAPID_KEY: ${{ secrets.VITE_FCM_VAPID_KEY }}
+      - name: Stop if the built site names the live server
+        run: node scripts/preview-guard.mjs dist dist
+        env:
+          LIVE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          PREVIEW_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+      - name: Drop 404.html and add the headers file
+        run: node scripts/app-publish.mjs prepare dist
+        env:
+          VITE_PUBLIC_SITE: ${{ env.PREVIEW_HOST }}
+      - name: Upload to the test address
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 pages deploy dist --project-name "$APP_PROJECT" --branch "$BRANCH" --commit-dirty=true
+      - name: Read the test address back and check it
+        run: node scripts/app-publish.mjs verify
+        env:
+          APP_HOST: ${{ env.PREVIEW_HOST }}
+      - name: Show the test address
+        run: |
+          echo "Test address ready: $PREVIEW_HOST" 
+          echo "### Test address ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "$PREVIEW_HOST (spare database, fake people, guest flows only)" >> "$GITHUB_STEP_SUMMARY"
