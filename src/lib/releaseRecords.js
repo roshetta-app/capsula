@@ -149,7 +149,8 @@ export function validateRecordForm(form) {
 
 export function canMarkProven(record) {
   const r = record ?? {}
-  return r.live_check_now === 'passed' && r.live_check_1h === 'passed' && r.live_check_next_day === 'passed'
+  // v3.16: only the "now" check is used. The 1 hour and next day columns stay in the table (old records) but no longer count, unless one says problem.
+  return r.live_check_now === 'passed' && r.live_check_1h !== 'problem' && r.live_check_next_day !== 'problem'
 }
 
 export function liveCheckState(record) {
@@ -263,8 +264,6 @@ export function recordToMarkdown(record, release = null) {
   lines.push('## Live checks')
   lines.push('')
   lines.push(`- Now: ${CHECK_WORDS[r.live_check_now] ?? 'open'}`)
-  lines.push(`- 1 hour: ${CHECK_WORDS[r.live_check_1h] ?? 'open'}`)
-  lines.push(`- Next day: ${CHECK_WORDS[r.live_check_next_day] ?? 'open'}`)
   if (text(r.live_check_notes).trim() !== '') lines.push(`- Notes: ${text(r.live_check_notes).trim()}`)
   lines.push(`- Proven: ${r.proven_at ? `yes, ${day(r.proven_at)}` : 'not yet'}`)
   if (text(r.record_url).trim() !== '') {

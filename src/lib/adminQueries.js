@@ -2007,7 +2007,7 @@ export async function createReleaseRecord(payload) {
 }
 
 /**
- * Save changes to one record. If the three live checks are no longer all passed,
+ * Save changes to one record. If the live check is no longer passed,
  * the proven time stamp is cleared, so a record can never stay proven by mistake.
  */
 export async function updateReleaseRecord(id, payload) {
@@ -2025,8 +2025,8 @@ export async function updateReleaseRecord(id, payload) {
 }
 
 /**
- * Mark a record PROVEN now. The database only accepts it when all three live
- * checks already say passed (the update matches no row otherwise).
+ * Mark a record PROVEN now. The database only accepts it when the "now" live
+ * check already says passed and neither old check says problem (no row matches otherwise).
  */
 export async function markReleaseRecordProven(id, label = null) {
   const { data, error } = await supabase
@@ -2034,11 +2034,11 @@ export async function markReleaseRecordProven(id, label = null) {
     .update({ proven_at: new Date().toISOString() })
     .eq('id', id)
     .eq('live_check_now', 'passed')
-    .eq('live_check_1h', 'passed')
-    .eq('live_check_next_day', 'passed')
+    .neq('live_check_1h', 'problem')
+    .neq('live_check_next_day', 'problem')
     .select('*')
   const row = data?.[0] ?? null
-  if (!error && !row) return { data: null, error: new Error('All three live checks must say passed first.') }
+  if (!error && !row) return { data: null, error: new Error('The live check must say passed first.') }
   if (!error) await logAudit('update', 'release_records', id, label, { proven: true })
   return { data: row, error }
 }

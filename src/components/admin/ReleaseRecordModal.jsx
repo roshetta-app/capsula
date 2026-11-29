@@ -177,7 +177,7 @@ export default function ReleaseRecordModal({ record, prefill, releases, onClose,
 
         <div style={styles.sectionTitle}>Live checks</div>
         <div style={styles.grid3}>
-          {[['live_check_now', 'Now'], ['live_check_1h', '1 hour'], ['live_check_next_day', 'Next day']].map(([key, label]) => (
+          {[['live_check_now', 'Now']].map(([key, label]) => (
             <Field key={key} label={label} error={errors[key]}>
               <select value={form[key]} onChange={set(key)} style={styles.input}>
                 {CHECK_STATES.map(s => <option key={s} value={s}>{CHECK_LABELS[s]}</option>)}
@@ -202,7 +202,7 @@ export default function ReleaseRecordModal({ record, prefill, releases, onClose,
                   {proving ? 'Saving…' : 'Mark as proven'}
                 </button>
                 <span style={styles.hint}>
-                  {dirty ? 'Save your changes first.' : 'Needs all three live checks on Passed.'}
+                  {dirty ? 'Save your changes first.' : 'Needs the live check on Passed.'}
                 </span>
               </>
             )}

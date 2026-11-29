@@ -57,9 +57,10 @@ test('opening a saved record and saving it again changes nothing', () => {
   assert.deepEqual(formToPayload(recordToForm(saved)), saved)
 })
 
-test('proven needs all three live checks passed', () => {
+test('proven needs the live check passed; an old problem still blocks', () => {
   assert.equal(canMarkProven({ live_check_now: 'passed', live_check_1h: 'passed', live_check_next_day: 'passed' }), true)
-  assert.equal(canMarkProven({ live_check_now: 'passed', live_check_1h: 'passed', live_check_next_day: 'pending' }), false)
+  assert.equal(canMarkProven({ live_check_now: 'passed', live_check_1h: 'pending', live_check_next_day: 'pending' }), true)
+  assert.equal(canMarkProven({ live_check_now: 'pending', live_check_1h: 'passed', live_check_next_day: 'passed' }), false)
   assert.equal(canMarkProven({ live_check_now: 'passed', live_check_1h: 'problem', live_check_next_day: 'passed' }), false)
   assert.equal(canMarkProven(null), false)
 })
@@ -116,7 +117,7 @@ test('markdown holds every part and says "not recorded" for gaps', () => {
   assert.ok(md.includes('- Header tinted'))
   assert.ok(md.includes('- Live database before: not recorded'))
   assert.ok(md.includes('- Now: PASSED'))
-  assert.ok(md.includes('- Next day: open'))
+  assert.ok(!md.includes('Next day') && !md.includes('1 hour'))
   assert.ok(md.includes('- Proven: not yet'))
   assert.ok(!md.includes('null') && !md.includes('undefined'))
 })
