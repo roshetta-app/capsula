@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test'
 import { BRAND, TEXT, completeFirstVisit, searchAndOpenFirst } from '../helpers.mjs'
 
-// Journey 4 (LR3.4): open once online, switch the internet off, open again, then search and open a saved drug.
-// What it proves: the service worker keeps the app shell, and the drug library downloaded on the first visit is
-// read from the phone. No sign-in, read-only. A real phone can still differ (see the workflow, section 4 row 6).
-test('after one online visit, the app opens offline and a saved drug page opens', async ({ page, context }) => {
+// Journey 4 (LR3.4): open once online, switch the internet off, open again, then switch it back on.
+// What the app does (seen on the test copy 2026-11-29): offline browsing is a PRO feature. A free person who is
+// offline gets a full-screen message ("You're offline ... Upgrade to Pro for offline access") that covers the
+// screen. So this journey proves: the app still opens with no internet (the shell comes from the phone), the
+// message shows, and everything works again when the internet returns. Offline browsing as a Pro person needs a
+// Pro test account (plan LR3.3) and is still a phone check (workflow, section 4 row 6).
+test('free visitor offline sees the Pro message, and the app works again when back online', async ({ page, context }) => {
   await completeFirstVisit(page)
 
   // Wait until the service worker is active, then reload once online so this page is controlled by it.
@@ -23,31 +26,19 @@ test('after one online visit, the app opens offline and a saved drug page opens'
 
   await context.setOffline(true)
   try {
-    // Open again with no internet: the page itself must come from the phone.
+    // Open again with no internet: the page itself must come from the phone, and the Pro message shows.
     await page.goto('/drugs')
-    await expect(page.getByPlaceholder(/Search (brand|generic) names/i).last()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/you.?re offline/i).first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/upgrade to pro for offline access/i)).toBeVisible()
     await expect(page.getByText(TEXT.start)).toHaveCount(0)
-
-    // Say what sits on top of the search box (a banner or overlay would block the tap), then search.
-    const blocker = await page.evaluate(() => {
-      const boxes = document.querySelectorAll('input[placeholder*="Search"]')
-      const box = boxes[boxes.length - 1]
-      if (!box) return 'no search box'
-      const r = box.getBoundingClientRect()
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-      if (!top) return 'nothing at that point'
-      if (top === box) return 'the search box itself (nothing blocks it)'
-      return `${top.tagName} class="${top.className}" text="${(top.innerText || '').replace(/\s+/g, ' ').slice(0, 160)}"`
-    })
-    console.log('OFFLINE: element on top of the search box: ' + blocker)
-    console.log('OFFLINE: page text: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400))
-
-    // Search a saved drug and open its page, still offline.
-    await searchAndOpenFirst(page, BRAND)
-    await expect(page).toHaveURL(/\/drugs\/(?!generic\/|browse|category|group)[^/?#]+/)
-    await expect(page.getByText(TEXT.notAvailablePage)).toHaveCount(0)
-    await expect(page.getByText(new RegExp(BRAND, 'i')).first()).toBeVisible()
   } finally {
     await context.setOffline(false)
   }
+
+  // Back online: the message goes, and a search opens a drug page again.
+  await page.goto('/drugs')
+  await expect(page.getByText(/you.?re offline/i)).toHaveCount(0, { timeout: 30_000 })
+  await searchAndOpenFirst(page, BRAND)
+  await expect(page).toHaveURL(/\/drugs\/(?!generic\/|browse|category|group)[^/?#]+/)
+  await expect(page.getByText(TEXT.notAvailablePage)).toHaveCount(0)
 })
