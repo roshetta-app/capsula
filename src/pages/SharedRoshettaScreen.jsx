@@ -317,8 +317,7 @@ function SharedRoshettaBody({ code }) {
       />
     )
   } else if (isProblem) {
-    // LR-3 GATE TEST (2026-11-29): broken on purpose so the browser journeys turn red. Undo before any release.
-    const t = { ...sharedProblemText(state), title: 'Broken on purpose (LR-3 test)' }
+    const t = sharedProblemText(state)
     const look = PROBLEM_LOOK[state]
     content = (
       <>
