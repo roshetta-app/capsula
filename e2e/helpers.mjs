@@ -14,6 +14,16 @@ export const TEXT = {
 export const BRAND = process.env.E2E_BRAND || 'panadol'
 export const GENERIC = process.env.E2E_GENERIC || 'paracetamol'
 
+// One fake shared roshetta on the TEST database (script spare_004, in the private repository). A refresh of the
+// test database removes it unless the refresh runs that script again, and then this journey turns red.
+export const SHARED_ROSHETTA = {
+  code: process.env.E2E_SHARED_CODE || 'e2etestsharedroshetta0000000000000001',
+  name: 'Fake Rx 1-A',
+  drugs: [/avara/i, /rebif/i, /congestal day/i],
+  note: 'FAKE TEST DATA. Advice text for screen testing only.',
+  safetyLabel: 'Doses written by the author. Not checked by Capsula.',
+}
+
 // Fail a journey on any uncaught page error (a crash the person would see as a blank or broken screen).
 export function failOnPageErrors(page) {
   const errors = []

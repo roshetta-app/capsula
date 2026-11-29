@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { TEXT, failOnPageErrors } from '../helpers.mjs'
+import { SHARED_ROSHETTA, TEXT, failOnPageErrors } from '../helpers.mjs'
 
 // Journey 3 (LR3.2): a public share link opens for someone with no account and no first visit.
-// The test database has no shared item yet (parity item P5), so for now this proves the public routes:
-// no welcome screen, no sign-in wall, and a wrong link shows one calm message instead of a broken screen.
+// Proves the public routes: no welcome screen, no sign-in wall, a wrong link shows one calm message instead of a
+// broken screen, and a real shared roshetta shows its name, drugs, note and safety label.
+// Opening the real link counts as a visit on the TEST database (view count and usage log).
 test('a wrong roshetta link shows the message, with no welcome screen and no sign-in', async ({ page }) => {
   const noErrors = failOnPageErrors(page)
   await page.goto('/r/zzzzzzzz')
@@ -21,7 +22,16 @@ test('a wrong group link opens a public page with no welcome screen', async ({ p
   noErrors()
 })
 
-test.skip('a real shared roshetta link opens and shows its drugs', async () => {
-  // Waits for one fake shared roshetta on the test database (owner decision, spare only). Then:
-  // open /r/<code>, expect the name, the grey safety label and the drugs, with no sign-in.
+test('a real shared roshetta link opens and shows its drugs', async ({ page }) => {
+  const noErrors = failOnPageErrors(page)
+  const shown = (what) => page.getByText(what).filter({ visible: true }).first()
+  await page.goto(`/r/${SHARED_ROSHETTA.code}`)
+  await expect(shown(SHARED_ROSHETTA.name)).toBeVisible()
+  for (const drug of SHARED_ROSHETTA.drugs) await expect(shown(drug)).toBeVisible()
+  await expect(shown(SHARED_ROSHETTA.note)).toBeVisible()
+  await expect(shown(SHARED_ROSHETTA.safetyLabel)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save a copy' })).toBeVisible()
+  await expect(page.getByText(TEXT.notAvailableLink)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: TEXT.start })).toHaveCount(0)
+  noErrors()
 })
