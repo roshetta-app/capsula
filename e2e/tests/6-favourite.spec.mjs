@@ -25,8 +25,8 @@ test('signed in: favourite a drug, see it in Favourites, remove it', async ({ pa
     await expect(remove).toBeVisible({ timeout: 30_000 })
 
     await page.goto('/favourites')
-    const drugsTab = page.getByRole('button', { name: /^drugs\s*\d/i }).or(page.getByRole('tab', { name: /^drugs\s*\d/i })).first()
-    await drugsTab.click()
+    // The Topics / Drugs switch on this screen is a row of radio buttons, not tabs or plain buttons.
+    await page.getByRole('radio', { name: /^drugs/i }).first().click()
     await expect(page.getByText(new RegExp(BRAND, 'i')).first()).toBeVisible({ timeout: 60_000 })
   } catch (e) {
     const buttons = (await page.getByRole('button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
