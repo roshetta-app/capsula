@@ -19,8 +19,11 @@ import PageEntrance from './ui/PageEntrance'
  * '/account' added (Phase F13 Mini-stage 1) — AccountScreen renders its own
  * "Account" heading in place of the shared logo header, same as the other
  * three bottom-nav destinations above.
+ *
+ * '/roshettas' added (2026-11-29, practice batch) — the My roshettas list now draws its own tinted
+ * header (back, title, search), like My drug groups under '/drugs/', so the logo bar goes.
  */
-const HEADER_SUPPRESSED_ROUTES = ['/', '/conditions', '/favourites', '/drugs', '/account']
+const HEADER_SUPPRESSED_ROUTES = ['/', '/conditions', '/favourites', '/drugs', '/account', '/roshettas']
 
 /**
  * Route prefixes that render their own top section and suppress the shared
