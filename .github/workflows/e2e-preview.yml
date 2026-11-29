@@ -1,7 +1,7 @@
 name: Browser journeys on a test address (LR3.2, run by hand)
 # LR3.2 (2026-11-29). Opens a real browser on a TEST address and walks the public journeys: first visit and
 # library download, search and open a drug and its generic page, wrong share links. Journeys 1 to 4 sign nobody in; journey 5 (LR3.3)
-# signs in the throw-away test person on the spare database and writes nothing. It starts by itself after every push to a preview- branch (it first waits until the test address
+# signs in the throw-away test person on the spare database (it only sets that fake person's own "setup skipped" flag). It starts by itself after every push to a preview- branch (it first waits until the test address
 # serves that exact version), and can also be started by hand ("Run workflow", branch name; the button shows only
 # once this file is on main). It is a separate workflow, so a red journey does not change the publish run.
 # It cannot reach live: the address is made from a preview- branch name, and e2e/baseUrl.mjs refuses any other address.
