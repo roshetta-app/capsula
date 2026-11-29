@@ -29,8 +29,11 @@ export async function completeFirstVisit(page) {
     await page.getByRole('button', { name: TEXT.next, exact: true }).click()
   }
   await expect(page.getByText(TEXT.allSet)).toBeVisible({ timeout: 150_000 })
-  await expect(page.getByRole('button', { name: TEXT.start })).toHaveCount(0, { timeout: 20_000 })
-  expect(await page.evaluate(() => localStorage.getItem('capsula_onboarded'))).toBe('true')
+  // The app saves "welcome done" a moment after "All set!" (a short fade), so wait for it, then for the welcome screen to go.
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('capsula_onboarded')), { timeout: 30_000 })
+    .toBe('true')
+  await expect(page.getByText(TEXT.allSet)).toHaveCount(0, { timeout: 20_000 })
 }
 
 // Type a name in the Drugs search box and tap the first result that shows it.
