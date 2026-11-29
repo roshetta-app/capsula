@@ -12,6 +12,7 @@ import useIsPhone from '../../hooks/useIsPhone'
 import ConfirmModal from '../../components/admin/ConfirmModal'
 import { requestLeave, setLeaveAsker } from '../../utils/leaveGuard'
 import { usePageTitle } from '../../utils/pageTitle'
+import { BUILD } from '../../lib/buildInfo'
 
 /**
  * AdminLayout — shared shell for all /admin/* screens (post-D1/D2).
@@ -394,6 +395,14 @@ export default function AdminLayout() {
             <LogOut size={15} />
             Sign out
           </button>
+          <div style={{
+            textAlign: 'center',
+            fontSize: 12,
+            color: 'var(--color-text-secondary)',
+            fontFamily: 'var(--font-body)',
+          }}>
+            {BUILD.text}
+          </div>
         </div>
       </aside>
 
