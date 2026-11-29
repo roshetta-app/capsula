@@ -38,8 +38,10 @@ export async function completeFirstVisit(page) {
 
 // Type a name in the Drugs search box and tap the first result that shows it.
 export async function searchAndOpenFirst(page, name) {
+  // The page has two boxes with the same hint: a hidden "sticky" bar (first in the page, off-screen until you
+  // scroll) and the real one (last). Use the real one; tapping it opens the search, which removes the sticky bar.
   const box = page.getByPlaceholder(/Search (brand|generic) names/i)
-  await box.first().click()
+  await box.last().click()
   await box.last().fill(name)
   const result = page.getByText(new RegExp(name, 'i')).first()
   await expect(result).toBeVisible()

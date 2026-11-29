@@ -14,6 +14,7 @@ export default defineConfig({
   use: {
     baseURL: testAddressOrThrow(process.env.E2E_BASE_URL),
     ...devices['Pixel 7'],
+    actionTimeout: 20_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'off',
