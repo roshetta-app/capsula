@@ -41,10 +41,13 @@
  *           deleteClassKeyword (new)
  *   S15s Part B — getDawaagateStatus, setDawaagateFallback (new)
  *   S15r R2 switch — getR2PicturesStatus, setR2Pictures (new, 2026-11-10)
+ *   Release records step 2 — listReleaseRecords, createReleaseRecord, updateReleaseRecord,
+ *           markReleaseRecordProven, deleteReleaseRecord (new, 2026-11-29)
  */
 
 import { supabase }  from './supabase'
 import { logAudit }  from '../utils/auditLogger'
+import { canMarkProven } from './releaseRecords'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -1971,6 +1974,80 @@ export async function getForceUpdateGate(platform) {
     .contains('platforms', [platform])
     .maybeSingle()
   return { data, error }
+}
+
+// ─── Release records (release records step 2, 2026-11-29) ─────────────────
+// One internal record per web or phone release (table release_records, admin only).
+// The public app_releases table above is unchanged; nothing internal goes there.
+
+/** All release records, newest first. */
+export async function listReleaseRecords() {
+  const { data, error } = await supabase
+    .from('release_records')
+    .select('*')
+    .order('created_at', { ascending: false })
+  return { data: data ?? [], error }
+}
+
+/**
+ * Insert one record. `payload` comes from formToPayload (releaseRecords.js).
+ * A new record never starts out proven.
+ */
+export async function createReleaseRecord(payload) {
+  const { data: auth } = await supabase.auth.getUser()
+  const { data: row, error } = await supabase
+    .from('release_records')
+    .insert({ ...payload, created_by: auth?.user?.id ?? null })
+    .select('*')
+    .single()
+  if (!error && row) {
+    await logAudit('create', 'release_records', row.id, `${row.platform} ${row.release_name}`, payload)
+  }
+  return { data: row, error }
+}
+
+/**
+ * Save changes to one record. If the three live checks are no longer all passed,
+ * the proven time stamp is cleared, so a record can never stay proven by mistake.
+ */
+export async function updateReleaseRecord(id, payload) {
+  const patch = canMarkProven(payload) ? { ...payload } : { ...payload, proven_at: null }
+  const { data: row, error } = await supabase
+    .from('release_records')
+    .update(patch)
+    .eq('id', id)
+    .select('*')
+    .single()
+  if (!error && row) {
+    await logAudit('update', 'release_records', id, `${row.platform} ${row.release_name}`, payload)
+  }
+  return { data: row, error }
+}
+
+/**
+ * Mark a record PROVEN now. The database only accepts it when all three live
+ * checks already say passed (the update matches no row otherwise).
+ */
+export async function markReleaseRecordProven(id, label = null) {
+  const { data, error } = await supabase
+    .from('release_records')
+    .update({ proven_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('live_check_now', 'passed')
+    .eq('live_check_1h', 'passed')
+    .eq('live_check_next_day', 'passed')
+    .select('*')
+  const row = data?.[0] ?? null
+  if (!error && !row) return { data: null, error: new Error('All three live checks must say passed first.') }
+  if (!error) await logAudit('update', 'release_records', id, label, { proven: true })
+  return { data: row, error }
+}
+
+/** Remove one record. The public release entry it points to is not touched. */
+export async function deleteReleaseRecord(id, label = null) {
+  const { error } = await supabase.from('release_records').delete().eq('id', id)
+  if (!error) await logAudit('delete', 'release_records', id, label)
+  return { error }
 }
 
 // ─── App Gates / Remote Messages (App Gate System — Phase 1 Step 3a) ──────
