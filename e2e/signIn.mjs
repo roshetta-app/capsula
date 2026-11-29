@@ -26,3 +26,16 @@ export async function signInRobot(context) {
     window.localStorage.setItem('capsula_onboarded', 'true')
   }, [key, JSON.stringify(session)])
 }
+
+// A brand-new person is first sent to the profile setup screen (as in the real app). Taps "I'll do it later" if
+// it shows, so the journey continues on the normal screens. Sets one flag on the fake person's own profile.
+export async function skipSetupIfShown(page, expect) {
+  await page.goto('/account')
+  const later = page.getByRole('button', { name: /do it later/i })
+  const profileTab = page.getByRole('button', { name: /^profile$/i })
+  await expect(later.or(profileTab).first()).toBeVisible({ timeout: 60_000 })
+  if (await later.isVisible()) {
+    await later.click()
+    await expect(later).toHaveCount(0, { timeout: 30_000 })
+  }
+}
