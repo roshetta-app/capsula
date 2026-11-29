@@ -8,7 +8,10 @@
 // text). The name is the person's own text and is drawn as plain text (dir="auto" for Arabic).
 // Also exports the dashed New card that starts the row.
 //
-// Props: roshetta, specialty (the picker shape from the specialty list, or null), waiting, now, onOpen.
+// 2026-11-29 (practice batch, My roshettas page polish): 'fill' makes the card fill its column (the See all
+// screen's grid) instead of the fixed row width; without it the card is exactly as before.
+//
+// Props: roshetta, specialty (the picker shape from the specialty list, or null), waiting, fill, now, onOpen.
 
 import { useState } from 'react'
 import { Clock, CloudUpload, FileText } from 'lucide-react'
@@ -38,7 +41,7 @@ function pressProps(setPressed) {
   }
 }
 
-export function HomeRoshettaCard({ roshetta, specialty = null, waiting = false, now, onOpen }) {
+export function HomeRoshettaCard({ roshetta, specialty = null, waiting = false, fill = false, now, onOpen }) {
   const [pressed, setPressed] = useState(false)
   const isDark = useIsDark()
   const look = specialtyColors(specialty, isDark)
@@ -55,7 +58,7 @@ export function HomeRoshettaCard({ roshetta, specialty = null, waiting = false, 
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen?.() } }}
       {...pressProps(setPressed)}
       style={{
-        fontSize: 16, flex: `0 0 ${CARD_W_CSS}`, width: CARD_W_CSS, minHeight: CARD_H, boxSizing: 'border-box', scrollSnapAlign: 'start',
+        fontSize: 16, ...(fill ? { width: '100%' } : { flex: `0 0 ${CARD_W_CSS}`, width: CARD_W_CSS }), minHeight: CARD_H, boxSizing: 'border-box', scrollSnapAlign: 'start',
         position: 'relative', display: 'flex', flexDirection: 'column', padding: '12px 14px', overflow: 'hidden',
         backgroundColor: 'var(--color-surface)', border: 'none', borderRadius: 16,
         cursor: 'pointer', outline: 'none', WebkitTapHighlightColor: 'transparent',

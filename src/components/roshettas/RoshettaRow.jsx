@@ -3,6 +3,8 @@
 // The small line is a preview of the drug names; "Waiting" shows when changes are not saved yet.
 // 2026-11-16 (step 10.7): the tile takes the roshetta's specialty (icon and colours), or the app's
 // blue prescription tile when there is none (prop specialty: the picker shape, or null).
+// 2026-11-29 (practice batch, My roshettas page polish): 'asCard' draws the row as its own rounded card (the See all
+// list view, like the group rows); without it the row is exactly as before, inside the shelf's shared box.
 // 2026-11-16 (step 10.9): the name may take two lines (it was one line cut with '...'), so a short
 // name is never cut at the biggest phone font; a very long one still ends with '...'.
 
@@ -14,7 +16,7 @@ import { WaitingMark } from '../drugs/groups/GroupTile'
 import { rowSummary } from '../../utils/roshettaRowText'
 import { drugPreviewText, shortDateText } from '../../utils/roshettaShelfText'
 
-export default function RoshettaRow({ roshetta, specialty = null, waiting = false, showDivider = false, now, onOpen }) {
+export default function RoshettaRow({ roshetta, specialty = null, waiting = false, showDivider = false, asCard = false, now, onOpen }) {
   const [pressed, setPressed] = useState(false)
   const isDark = useIsDark()
   const look = specialtyColors(specialty, isDark)
@@ -36,10 +38,12 @@ export default function RoshettaRow({ roshetta, specialty = null, waiting = fals
       onPointerCancel={() => setPressed(false)}
       style={{
         display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-        padding: '12px 16px', minHeight: 56, boxSizing: 'border-box',
-        borderBottom: showDivider ? '1px solid var(--color-border-subtle)' : 'none',
+        padding: asCard ? '12px 14px' : '12px 16px', minHeight: asCard ? 64 : 56, boxSizing: 'border-box',
+        borderBottom: showDivider && !asCard ? '1px solid var(--color-border-subtle)' : 'none',
+        borderRadius: asCard ? 16 : 0,
         cursor: 'pointer', outline: 'none', WebkitTapHighlightColor: 'transparent',
-        backgroundColor: pressed ? 'var(--color-surface-muted)' : 'transparent',
+        backgroundColor: asCard ? 'var(--color-surface)' : (pressed ? 'var(--color-surface-muted)' : 'transparent'),
+        opacity: asCard && pressed ? 0.8 : 1,
         transform: pressed ? 'scale(0.99)' : 'scale(1)',
         transition: 'background-color var(--motion-fast) var(--ease-settle), transform var(--motion-fast) var(--ease-settle)',
       }}
