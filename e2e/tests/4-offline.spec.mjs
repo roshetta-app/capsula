@@ -28,6 +28,20 @@ test('after one online visit, the app opens offline and a saved drug page opens'
     await expect(page.getByPlaceholder(/Search (brand|generic) names/i).last()).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText(TEXT.start)).toHaveCount(0)
 
+    // Say what sits on top of the search box (a banner or overlay would block the tap), then search.
+    const blocker = await page.evaluate(() => {
+      const boxes = document.querySelectorAll('input[placeholder*="Search"]')
+      const box = boxes[boxes.length - 1]
+      if (!box) return 'no search box'
+      const r = box.getBoundingClientRect()
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      if (!top) return 'nothing at that point'
+      if (top === box) return 'the search box itself (nothing blocks it)'
+      return `${top.tagName} class="${top.className}" text="${(top.innerText || '').replace(/\s+/g, ' ').slice(0, 160)}"`
+    })
+    console.log('OFFLINE: element on top of the search box: ' + blocker)
+    console.log('OFFLINE: page text: ' + (await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400))
+
     // Search a saved drug and open its page, still offline.
     await searchAndOpenFirst(page, BRAND)
     await expect(page).toHaveURL(/\/drugs\/(?!generic\/|browse|category|group)[^/?#]+/)
