@@ -43,7 +43,16 @@ export async function searchAndOpenFirst(page, name) {
   const box = page.getByPlaceholder(/Search (brand|generic) names/i)
   await box.last().click()
   await box.last().fill(name)
-  const result = page.getByText(new RegExp(name, 'i')).first()
-  await expect(result).toBeVisible()
-  await result.click()
+  // Result rows are buttons that contain the drug name. Tap the first one (not just any text that shows the name).
+  const row = page.getByRole('button').filter({ hasText: new RegExp(name, 'i') }).first()
+  await expect(row).toBeVisible()
+  const before = page.url()
+  await row.click()
+  try {
+    await page.waitForURL((u) => u.toString() !== before, { timeout: 10_000 })
+  } catch {
+    const buttons = (await page.getByRole('button').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    console.log('TAP DID NOT OPEN A PAGE. Buttons on screen:\n' + buttons.slice(0, 25).join('\n'))
+    throw new Error(`Tapping the "${name}" result did not open a page (still ${before}).`)
+  }
 }
