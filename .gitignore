@@ -49,3 +49,7 @@ android/app/*.keystore
 
 # Catalog build output (Track S, S2.1)
 catalog-dist/
+
+# LR3.2 browser journeys: reports and traces stay on the robot
+e2e/report
+e2e/results

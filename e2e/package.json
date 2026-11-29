@@ -1,0 +1,12 @@
+{
+  "name": "capsula-e2e",
+  "private": true,
+  "type": "module",
+  "description": "LR3.2: real-browser journeys that run against a TEST address only. Separate from the app so it never changes the app build or the automatic checks.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.55.1"
+  }
+}

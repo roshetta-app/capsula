@@ -1,0 +1,68 @@
+name: Browser journeys on a test address (LR3.2, run by hand)
+# LR3.2 (2026-11-29). Opens a real browser on a TEST address and walks the public journeys: first visit and
+# library download, search and open a drug and its generic page, wrong share links. Nothing signs in and nothing
+# is written. It starts by itself after every push to a preview- branch (it first waits until the test address
+# serves that exact version), and can also be started by hand ("Run workflow", branch name; the button shows only
+# once this file is on main). It is a separate workflow, so a red journey does not change the publish run.
+# It cannot reach live: the address is made from a preview- branch name, and e2e/baseUrl.mjs refuses any other address.
+on:
+  push:
+    branches: ['preview-*']
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Test branch whose address to test (must start with preview-)'
+        required: true
+        default: preview-next
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.event.inputs.branch || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch || github.ref }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Name the test address (stops if the branch name is not a plain preview- name)
+        run: |
+          HOST=$(node scripts/preview-guard.mjs host "$BRANCH")
+          echo "E2E_BASE_URL=$HOST" >> "$GITHUB_ENV"
+          echo "Test address: $HOST"
+      - name: Wait until the test address serves this exact version (up to 12 minutes)
+        run: |
+          SHORT=$(git rev-parse HEAD | cut -c1-8)
+          for i in $(seq 1 48); do
+            if curl -fsS "$E2E_BASE_URL/sw.js?t=$(date +%s)" | grep -q "$SHORT"; then echo "Test address serves $SHORT"; exit 0; fi
+            echo "Waiting for $SHORT ($i of 48)"; sleep 15
+          done
+          echo "The test address never showed version $SHORT. Check the publish run for this push."; exit 1
+      - name: Install the journey tool
+        working-directory: e2e
+        run: npm ci
+      - name: Install the browser
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium
+      - name: Walk the journeys
+        working-directory: e2e
+        run: npx playwright test
+      - name: Keep the report (screenshots and steps of anything that failed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/report
+            e2e/results
+          retention-days: 14
+          if-no-files-found: ignore

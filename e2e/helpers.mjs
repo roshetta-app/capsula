@@ -1,0 +1,44 @@
+import { expect } from '@playwright/test'
+
+// Words the journeys look for, kept in one place so a text change in the app is a one-line fix here.
+export const TEXT = {
+  start: /let.?s get started/i,
+  next: 'Next',
+  allSet: 'All set!',
+  notAvailablePage: "This page isn't available",
+  notAvailableLink: "This link isn't available",
+}
+
+// Test drug names. They come from the public drug files (the test copy reads them until parity item P10
+// is closed), so change these two if the library ever drops them.
+export const BRAND = process.env.E2E_BRAND || 'panadol'
+export const GENERIC = process.env.E2E_GENERIC || 'paracetamol'
+
+// Fail a journey on any uncaught page error (a crash the person would see as a blank or broken screen).
+export function failOnPageErrors(page) {
+  const errors = []
+  page.on('pageerror', (e) => errors.push(String(e?.message ?? e)))
+  return () => expect(errors, `Uncaught page errors:\n${errors.join('\n')}`).toEqual([])
+}
+
+// First visit as a new person: welcome slides, then the drug library download, until "All set!".
+export async function completeFirstVisit(page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: TEXT.start }).click()
+  for (let i = 0; i < 3; i += 1) {
+    await page.getByRole('button', { name: TEXT.next, exact: true }).click()
+  }
+  await expect(page.getByText(TEXT.allSet)).toBeVisible({ timeout: 150_000 })
+  await expect(page.getByRole('button', { name: TEXT.start })).toHaveCount(0, { timeout: 20_000 })
+  expect(await page.evaluate(() => localStorage.getItem('capsula_onboarded'))).toBe('true')
+}
+
+// Type a name in the Drugs search box and tap the first result that shows it.
+export async function searchAndOpenFirst(page, name) {
+  const box = page.getByPlaceholder(/Search (brand|generic) names/i)
+  await box.first().click()
+  await box.last().fill(name)
+  const result = page.getByText(new RegExp(name, 'i')).first()
+  await expect(result).toBeVisible()
+  await result.click()
+}
