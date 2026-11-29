@@ -21,7 +21,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   journeys:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # Pinned: Playwright 1.55.1 does not support the newest Ubuntu (26.04) that ubuntu-latest now gives.
     timeout-minutes: 25
     env:
       BRANCH: ${{ github.event.inputs.branch || github.ref_name }}
