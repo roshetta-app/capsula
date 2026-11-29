@@ -15,8 +15,10 @@ test('search a generic name and open its generic page', async ({ page }, testInf
   // found, open the generic address directly and SAY SO in the report so it is not mistaken for a full pass.
   const link = page.locator('a[href*="/drugs/generic/"]').first()
   if (await link.count()) {
+    console.log('GENERIC PAGE: opened by the link on the drug page')
     await link.click()
   } else {
+    console.log('GENERIC PAGE: link not found on the drug page, opened by address instead (partial pass)')
     testInfo.annotations.push({ type: 'note', description: 'Generic page opened by address, not by a link from the drug page.' })
     await page.goto(`/drugs/generic/${GENERIC.toLowerCase().replace(/\s+/g, '-')}`)
   }
