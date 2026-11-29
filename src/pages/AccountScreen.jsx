@@ -213,7 +213,6 @@ import ProfileAvatar from '../components/ui/ProfileAvatar'
 import { ROUTES } from '../router'
 import { logUsageEvent } from '../analytics/usageEvents'
 import { proStatusLabel } from '../utils/proStatusLabel'
-import { BUILD } from '../lib/buildInfo'
 
 // Google "G" mark — local to this file, used only on the Continue with
 // Google button so the CTA reads as a real Google sign-in rather than a
@@ -1077,18 +1076,6 @@ export default function AccountScreen() {
           last
         />
       </div>
-
-      <p
-        style={{
-          margin: 'var(--space-3) 0 0',
-          textAlign: 'center',
-          fontSize: 12,
-          color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
-        }}
-      >
-        {BUILD.text}
-      </p>
 
       <NotificationSheet
         isOpen={notificationsOpen}

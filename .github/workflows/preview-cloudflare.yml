@@ -52,8 +52,6 @@ jobs:
           SITE_BASE: /
           VITE_PUBLIC_SITE: ${{ env.PREVIEW_HOST }}
           VITE_ADDRESS_BOOK: 'off'
-          VITE_BUILD_ENV: 'test'
-          VITE_BUILD_SHA: ${{ github.sha }}
           VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
