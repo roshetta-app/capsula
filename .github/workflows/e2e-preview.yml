@@ -1,7 +1,7 @@
 name: Browser journeys on a test address (LR3.2, run by hand)
 # LR3.2 (2026-11-29). Opens a real browser on a TEST address and walks the public journeys: first visit and
-# library download, search and open a drug and its generic page, wrong share links. Nothing signs in and nothing
-# is written. It starts by itself after every push to a preview- branch (it first waits until the test address
+# library download, search and open a drug and its generic page, wrong share links. Journeys 1 to 4 sign nobody in; journey 5 (LR3.3)
+# signs in the throw-away test person on the spare database and writes nothing. It starts by itself after every push to a preview- branch (it first waits until the test address
 # serves that exact version), and can also be started by hand ("Run workflow", branch name; the button shows only
 # once this file is on main). It is a separate workflow, so a red journey does not change the publish run.
 # It cannot reach live: the address is made from a preview- branch name, and e2e/baseUrl.mjs refuses any other address.
@@ -57,6 +57,12 @@ jobs:
       - name: Walk the journeys
         working-directory: e2e
         run: npx playwright test
+        env:
+          # LR3.3: the throw-away test person on the SPARE database (e2e/spareGuard.mjs refuses any other address).
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
       - name: Keep the report (screenshots and steps of anything that failed)
         if: always()
         uses: actions/upload-artifact@v4
